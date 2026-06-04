@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NS 네오-특송 대작전 : Live Studio Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+KR:wght@400;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #fbf5f0;
+            overflow: hidden;
+            user-select: none;
+        }
+        .pixel-font {
+            font-family: 'Press Start 2P', monospace;
+        }
+        /* Bright & Joyful Retro Glass Panel */
+        .retro-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border: 4px solid #ff6b00;
+            box-shadow: 4px 4px 0px #e28a50;
+            color: #1e293b;
+        }
+        .pixel-border {
+            border-style: solid;
+            border-width: 4px;
+            border-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12'><rect x='0' y='0' width='4' height='4' fill='%23ff6b00'/><rect x='4' y='4' width='4' height='4' fill='%23ff6b00'/><rect x='8' y='8' width='4' height='4' fill='%23ff6b00'/></svg>") 4 repeat;
+        }
+        /* Clean Retro Scanlines (Very subtle to keep it bright!) */
+        .crt-effect::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, 0.05) 50%);
+            z-index: 5;
+            background-size: 100% 4px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="relative w-screen h-screen flex items-center justify-center crt-effect bg-[#fff7f0]">
+
+    <div id="gameContainer" class="relative w-full h-full max-w-5xl max-h-[600px] aspect-[16/9] flex items-center justify-center overflow-hidden border-8 border-orange-500/80 bg-[#fffdfa] rounded-lg shadow-2xl">
+        <canvas id="gameCanvas" class="w-full h-full block" style="image-rendering: pixelated;"></canvas>
+
+        <div id="gameUI" class="absolute inset-0 z-10 pointer-events-none flex flex-col justify-between p-4 sm:p-5">
+            
+            <div class="w-full flex justify-between items-start pointer-events-auto">
+                <div class="retro-panel px-4 py-2.5 rounded-none flex items-center gap-4 border-2 border-orange-500">
+                    <div>
+                        <div class="text-[8px] text-orange-600 pixel-font tracking-tight">LIVE ROUND</div>
+                        <div id="hudRound" class="text-xs font-bold pixel-font text-orange-600 mt-1">1</div>
+                    </div>
+                    <div class="h-6 w-[2px] bg-orange-200"></div>
+                    <div>
+                        <div class="text-[8px] text-emerald-600 pixel-font tracking-tight">주문 매출 총액</div>
+                        <div id="hudScore" class="text-xs font-bold pixel-font text-emerald-600 mt-1">0원</div>
+                    </div>
+                </div>
+
+                <div class="flex gap-2">
+                    <button id="btnMuteBgm" class="retro-panel w-9 h-9 rounded-none flex items-center justify-center border-2 border-orange-500 hover:bg-orange-100 transition-all pointer-events-auto">
+                        <i class="fas fa-music text-xs text-orange-600"></i>
+                    </button>
+                    <button id="btnMuteSfx" class="retro-panel w-9 h-9 rounded-none flex items-center justify-center border-2 border-orange-500 hover:bg-orange-100 transition-all pointer-events-auto">
+                        <i class="fas fa-volume-up text-xs text-orange-600"></i>
+                    </button>
+                </div>
+
+                <div class="retro-panel px-4 py-2 rounded-none flex flex-col items-end border-2 border-orange-500">
+                    <div class="text-[8px] text-orange-600 pixel-font mb-1">드론 충전도</div>
+                    <div id="lifeContainer" class="flex gap-1 text-sm text-orange-500">
+                        </div>
+                </div>
+            </div>
+
+            <div class="w-full flex justify-between items-end text-[8px] pixel-font text-slate-500">
+                <div class="retro-panel px-3 py-2 rounded-none text-slate-700 max-w-sm hidden md:block border-2 border-orange-300">
+                    <p class="text-orange-600 font-bold mb-1">📺 LIVE STUDIO CONTROL</p>
+                    <p>이동: [↑][↓][←][→] 또는 [W][A][S][D]</p>
+                    <p class="mt-1">특송 음식 발사: [SPACEBAR]</p>
+                </div>
+                <div class="retro-panel px-3 py-2 rounded-none text-slate-700 block md:hidden border-2 border-orange-300">
+                    <p>📱 화면을 드래그하여 배송 드론을 조종하세요! (자동 음식 발사)</p>
+                </div>
+                <div class="text-right text-[7px] text-orange-500/80">
+                    NS SHOPPING LIVE v2.3 // BRIGHT CANVAS
+                </div>
+            </div>
+        </div>
+
+        <div id="startScreen" class="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 bg-[#fff9f4]/95">
+            <div class="text-center max-w-md flex flex-col items-center">
+                
+                <div class="relative mb-8 text-center">
+                    <div class="absolute -inset-1 bg-gradient-to-r from-orange-500 to-yellow-400 blur-sm opacity-50 animate-pulse"></div>
+                    <div class="relative bg-white border-4 border-dashed border-orange-500 p-5 px-8">
+                        <h1 class="text-2xl sm:text-3xl font-black text-slate-800 pixel-font tracking-tight">
+                            NS <span class="text-orange-500">NEO</span>-DELIVERY
+                        </h1>
+                        <p class="text-[9px] text-orange-600 tracking-[0.2em] pixel-font mt-2 uppercase">
+                            NS홈쇼핑 라이브 완판 대작전
+                        </p>
+                    </div>
+                </div>
+
+                <p class="text-xs text-slate-600 leading-relaxed max-w-xs mb-8 font-medium">
+                    홈쇼핑 생방송 스튜디오에 돌발 상황 발생! 폭주한 카트와 택배 상자들이 라이브 무대를 방해하고 있습니다! <strong class="text-orange-500">NS 특송 최고 인기 음식 상품</strong>들을 대방출하여 무대를 지키고 완판 축제를 만들어주세요!
+                </p>
+
+                <button id="btnStart" class="retro-panel px-8 py-3.5 text-xs text-orange-600 font-black bg-white hover:bg-orange-50 active:scale-95 transition-all pixel-font border-4 border-orange-500 pointer-events-auto">
+                    방송 시작! [SPACE]
+                </button>
+
+                <p class="text-[8px] text-slate-500 mt-4 pixel-font"><i class="fas fa-volume-up mr-1 text-orange-500"></i> 생방송 8비트 경쾌한 로비 음악 준비 완료!</p>
+            </div>
+        </div>
+
+        <div id="stateScreen" class="absolute inset-0 z-15 flex flex-col items-center justify-center p-6 bg-white/90 backdrop-blur-xs hidden">
+            <div class="text-center max-w-sm flex flex-col items-center retro-panel p-8 border-4 border-orange-500 rounded-none">
+                
+                <div id="stateIcon" class="text-4xl mb-4 animate-bounce">📦</div>
+
+                <h2 id="stateTitle" class="text-sm font-extrabold text-slate-800 mb-3 pixel-font">ROUND CLEAR!</h2>
+                <p id="stateDesc" class="text-xs text-slate-500 mb-6 leading-relaxed">성공적으로 상품을 배송 및 방출했습니다.</p>
+
+                <div id="stateScoreBox" class="bg-orange-50 p-3 mb-6 w-full hidden border-2 border-orange-300">
+                    <div class="text-[8px] text-slate-500 pixel-font">실시간 라이브 최종 매출</div>
+                    <div id="stateFinalScore" class="text-sm font-black text-emerald-600 pixel-font mt-1">0원</div>
+                </div>
+
+                <button id="btnStateAction" class="bg-orange-500 hover:bg-orange-600 border-2 border-white px-6 py-3 text-[10px] text-white pixel-font pointer-events-auto">
+                    계속하기 [SPACE]
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CUSTOM IMAGES LOADING ---
+        const playerImg = new Image(); playerImg.src = 'player.png'; 
+        const bgImg = new Image(); bgImg.src = 'bg.png'; 
+        
+        // 두 종류의 장애물 이미지 로드 설정
+        const cartImg = new Image(); cartImg.src = 'obstacle_cart.png';
+        const boxImg = new Image(); boxImg.src = 'obstacle_box.png';
+
+        // --- GAME STATES ---
+        const GameState = {
+            START: 'START',
+            PLAYING: 'PLAYING',
+            BOSS_WARNING: 'BOSS_WARNING',
+            BOSS: 'BOSS',
+            ROUND_CLEAR: 'ROUND_CLEAR',
+            GAME_OVER: 'GAME_OVER',
+            GAME_CLEAR: 'GAME_CLEAR'
+        };
+
+        let currentGameState = GameState.START;
+        let round = 1;
+        let score = 0;
+        let playerHp = 3;
+        const maxPlayerHp = 3;
+
+        let keys = {};
+        let touchStartPos = null;
+        let dragTargetY = null;
+        let dragTargetX = null;
+
+        // Custom balancing config
+        const scoreToBoss = { 1: 3000, 2: 7000, 3: 12000 };
+        let stateTimer = 0;
+        let globalSpeedMultiplier = 1;
+
+        let isBgmMuted = false;
+        let isSfxMuted = false;
+
+        // --- WEB AUDIO CHIPTUNE SYNTHESIZER ---
+        let audioCtx = null;
+        let bgmInterval = null;
+        let bgmStep = 0;
+        
+        // Brighter, happier pentatonic melody (C-major / bright festival mood)
+        const bgmMelody = [
+            523.25, 587.33, 659.25, 783.99, // C5, D5, E5, G5
+            880.00, 783.99, 659.25, 587.33, // A5, G5, E5, D5
+            659.25, 783.99, 880.00, 987.77, // E5, G5, A5, B5
+            1046.50, 880.00, 783.99, 659.25 // C6, A5, G5, E5
+        ];
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!audioCtx || isSfxMuted) return;
+            try {
+                if (type === 'laser') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(1046.50, audioCtx.currentTime + 0.1);
+                    
+                    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+                    
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.1);
+                } 
+                else if (type === 'hit') {
+                    const bufferSize = audioCtx.sampleRate * 0.05;
+                    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = Math.random() * 2 - 1;
+                    }
+                    const noise = audioCtx.createBufferSource();
+                    noise.buffer = buffer;
+                    
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'highpass';
+                    filter.frequency.value = 1000;
+                    
+                    const gain = audioCtx.createGain();
+                    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+                    
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    
+                    noise.start();
+                } 
+                else if (type === 'explode') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(80, audioCtx.currentTime + 0.18);
+                    
+                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+                    
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.18);
+                } 
+                else if (type === 'siren') {
+                    const notes = [392, 523, 659, 784];
+                    notes.forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.06);
+                        gain.gain.setValueAtTime(0.1, audioCtx.currentTime + idx * 0.06);
+                        gain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.06 + 0.12);
+                        osc.start(audioCtx.currentTime + idx * 0.06);
+                        osc.stop(audioCtx.currentTime + idx * 0.06 + 0.12);
+                    });
+                }
+                else if (type === 'victory') {
+                    const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98];
+                    notes.forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.06);
+                        
+                        gain.gain.setValueAtTime(0.1, audioCtx.currentTime + idx * 0.06);
+                        gain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.06 + 0.18);
+                        
+                        osc.start(audioCtx.currentTime + idx * 0.06);
+                        osc.stop(audioCtx.currentTime + idx * 0.06 + 0.18);
+                    });
+                }
+                else if (type === 'powerup') {
+                    const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99]; 
+                    notes.forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(freq, idx === 0 ? 0 : notes[idx-1], audioCtx.currentTime + idx * 0.06);
+                        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.06);
+                        
+                        gain.gain.setValueAtTime(0.05, audioCtx.currentTime + idx * 0.06);
+                        gain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.06 + 0.12);
+                        
+                        osc.start(audioCtx.currentTime + idx * 0.06);
+                        osc.stop(audioCtx.currentTime + idx * 0.06 + 0.12);
+                    });
+                }
+            } catch (err) {
+                console.warn(err);
+            }
+        }
+
+        function startBgm() {
+            initAudio();
+            if (bgmInterval) clearInterval(bgmInterval);
+            
+            bgmInterval = setInterval(() => {
+                if (isBgmMuted || !audioCtx || audioCtx.state === 'suspended') return;
+                if (currentGameState === GameState.START || currentGameState === GameState.GAME_OVER || currentGameState === GameState.GAME_CLEAR) return;
+                
+                try {
+                    const bassNotes = [261.63, 293.66, 329.63, 349.23];
+                    const bassNote = bassNotes[Math.floor(bgmStep / 4) % bassNotes.length];
+                    
+                    const oscBass = audioCtx.createOscillator();
+                    const gainBass = audioCtx.createGain();
+                    oscBass.connect(gainBass);
+                    gainBass.connect(audioCtx.destination);
+                    oscBass.type = 'sine';
+                    oscBass.frequency.setValueAtTime(bassNote, audioCtx.currentTime);
+                    gainBass.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                    gainBass.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+                    oscBass.start();
+                    oscBass.stop(audioCtx.currentTime + 0.2);
+
+                    if (currentGameState === GameState.PLAYING || currentGameState === GameState.BOSS) {
+                        const melodyNote = bgmMelody[bgmStep % bgmMelody.length];
+                        
+                        const oscLead = audioCtx.createOscillator();
+                        const gainLead = audioCtx.createGain();
+                        oscLead.connect(gainLead);
+                        gainLead.connect(audioCtx.destination);
+                        
+                        oscLead.type = 'triangle';
+                        oscLead.frequency.setValueAtTime(melodyNote, audioCtx.currentTime);
+                        
+                        gainLead.gain.setValueAtTime(0.04, audioCtx.currentTime);
+                        gainLead.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.16);
+                        
+                        oscLead.start();
+                        oscLead.stop(audioCtx.currentTime + 0.18);
+                    }
+                    bgmStep++;
+                } catch (e) {
+                    console.warn(e);
+                }
+            }, 180);
+        }
+
+        // --- 2D CANVAS GRAPHICS ENGINE ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Force crispy pixelation in 2D context rendering
+        ctx.imageSmoothingEnabled = false;
+
+        // Custom Responsive Viewport Scaling
+        let viewWidth = 960;
+        let viewHeight = 540;
+        canvas.width = viewWidth;
+        canvas.height = viewHeight;
+
+        // --- ENTITY STRUCTURE CONFIGS ---
+        const player = {
+            x: 100,
+            y: viewHeight / 2,
+            // [MODIFIED] 플레이어 크기를 크게 수정 (기존 90x60 -> 160x107)
+            width: 160,   
+            height: 107,  
+            speed: 7,
+            bulletCooldown: 0,
+            maxBulletCooldown: 24, 
+            propellerAngle: 0,
+            tilt: 0,
+            speedBuffTimer: 0,
+            tripleShotTimer: 0
+        };
+
+        let bullets = [];
+        let enemies = [];
+        let bossProjectiles = [];
+        let particles = [];
+        let floatingScores = [];
+        let gameItems = []; 
+
+        let bgScroll = 0;
+
+        // Boss object specification
+        const boss = {
+            active: false,
+            x: 0, y: 0,
+            width: 140, height: 140,
+            hp: 0, maxHp: 0,
+            speedY: 2,
+            moveDir: 1,
+            attackTimer: 0,
+            hitTimer: 0,
+            icon: '🍚',
+            name: '',
+            bounceTimer: 0
+        };
+
+        // --- DRAWING GRAPHICS ROUTINES ---
+
+        function drawBackground() {
+            // Draw background image with scrolling
+            bgScroll -= (1.5 * globalSpeedMultiplier);
+            if (bgScroll <= -viewWidth) {
+                bgScroll = 0; 
+            }
+
+            if (bgImg.complete && bgImg.naturalWidth !== 0) {
+                ctx.drawImage(bgImg, bgScroll, 0, viewWidth, viewHeight);
+                ctx.drawImage(bgImg, bgScroll + viewWidth, 0, viewWidth, viewHeight);
+            } else {
+                ctx.fillStyle = '#fff5ed';
+                ctx.fillRect(0, 0, viewWidth, viewHeight);
+            }
+
+            // Flashing "● LIVE" Indicator at top corner of Screen itself
+            ctx.save();
+            const liveBlink = Math.floor(Date.now() / 400) % 2 === 0;
+            ctx.fillStyle = liveBlink ? '#ef4444' : '#991b1b';
+            ctx.beginPath();
+            ctx.arc(40, 28, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ef4444';
+            ctx.font = 'bold 10px "Press Start 2P"';
+            ctx.fillText('LIVE', 54, 32);
+            ctx.restore();
+        }
+
+        // Draws the player plane image
+        function drawPlayer() {
+            ctx.save();
+            ctx.translate(player.x + player.width / 2, player.y + player.height / 2);
+            ctx.rotate(player.tilt);
+
+            if (playerImg.complete && playerImg.naturalWidth !== 0) {
+                ctx.drawImage(playerImg, -player.width / 2, -player.height / 2, player.width, player.height);
+            } else {
+                ctx.fillStyle = '#ff6b00';
+                ctx.fillRect(-player.width/2, -player.height/2, player.width, player.height);
+            }
+
+            ctx.restore();
+        }
+
+        // Colorful confetti particle sparks on destruction
+        const confettiColors = ['#ff6b00', '#ffd700', '#ff1493', '#10b981', '#3b82f6'];
+        function spawnExplosion(x, y, count = 12) {
+            for(let i=0; i<count; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6,
+                    size: Math.random() * 5 + 3,
+                    color: confettiColors[Math.floor(Math.random() * confettiColors.length)],
+                    alpha: 1.0,
+                    life: 1.0,
+                    decay: Math.random() * 0.04 + 0.02
+                });
+            }
+        }
+
+        // Floating retro text numbers
+        function spawnFloatingScore(x, y, text, color = '#ff6b00') {
+            floatingScores.push({
+                x: x,
+                y: y,
+                text: text,
+                color: color,
+                alpha: 1.0,
+                vy: -1.2
+            });
+        }
+
+        // [MODIFIED] NS홈쇼핑 컨셉에 맞게 총알 이모지를 전부 음식으로 변경
+        const bulletEmojis = ['🍎', '🍊', '🍋', '🍉', '🍓', '🍔', '🍕', '🍗', '🍙', '🍜'];
+        function shoot() {
+            if (player.bulletCooldown <= 0) {
+                playSound('laser');
+                const randomEmoji = bulletEmojis[Math.floor(Math.random() * bulletEmojis.length)];
+                
+                // 특가! 트리플 샷 적용 여부 체크
+                if (player.tripleShotTimer > 0) {
+                    const randomEmoji2 = bulletEmojis[Math.floor(Math.random() * bulletEmojis.length)];
+                    const randomEmoji3 = bulletEmojis[Math.floor(Math.random() * bulletEmojis.length)];
+                    
+                    // 1번 탄환 (중앙 직선 수평)
+                    bullets.push({
+                        x: player.x + player.width,
+                        // [MODIFIED] 플레이어가 커졌으므로 총알 발사 위치 중앙 조정
+                        y: player.y + player.height / 2 - 15, 
+                        width: 56, height: 56, speed: 10 + round, vy: 0,
+                        emoji: randomEmoji, angle: 0, rotSpeed: Math.random() * 0.15 + 0.05
+                    });
+                    // 2번 탄환 (대각선 위로)
+                    bullets.push({
+                        x: player.x + player.width,
+                        y: player.y + player.height / 2 - 15,
+                        width: 48, height: 48, speed: 10 + round, vy: -3.5,
+                        emoji: randomEmoji2, angle: 0, rotSpeed: Math.random() * 0.15 + 0.05
+                    });
+                    // 3번 탄환 (대각선 아래로)
+                    bullets.push({
+                        x: player.x + player.width,
+                        y: player.y + player.height / 2 - 15,
+                        width: 48, height: 48, speed: 10 + round, vy: 3.5,
+                        emoji: randomEmoji3, angle: 0, rotSpeed: Math.random() * 0.15 + 0.05
+                    });
+                } else {
+                    // 일반 단일 전방 사격
+                    bullets.push({
+                        x: player.x + player.width,
+                        // [MODIFIED] 플레이어가 커졌으므로 총알 발사 위치 중앙 조정
+                        y: player.y + player.height / 2 - 15, 
+                        width: 48, height: 48, speed: 10 + round, vy: 0,
+                        emoji: randomEmoji, angle: 0, rotSpeed: Math.random() * 0.15 + 0.05
+                    });
+                }
+                
+                player.bulletCooldown = player.maxBulletCooldown;
+            }
+        }
+
+        // --- GAME CONTROLS & EVENTS ---
+
+        // Screen Shake physical offsets
+        let cameraShakeIntensity = 0;
+        function triggerCameraShake(amt) {
+            cameraShakeIntensity = amt;
+        }
+
+        window.addEventListener('keydown', e => {
+            if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].includes(e.code)) {
+                e.preventDefault();
+            }
+            keys[e.code] = true;
+            initAudio();
+
+            // Handle start overlay quick skip with Space key
+            if (e.code === 'Space') {
+                if (currentGameState === GameState.START) {
+                    currentGameState = GameState.PLAYING;
+                    document.getElementById('startScreen').classList.add('hidden');
+                    startBgm();
+                } else if (currentGameState === GameState.BOSS_WARNING) {
+                    spawnBoss();
+                } else if (currentGameState === GameState.ROUND_CLEAR) {
+                    document.getElementById('stateScreen').classList.add('hidden');
+                    round++;
+                    playerHp = maxPlayerHp;
+                    updateLivesUI();
+                    document.getElementById('hudRound').innerText = round;
+                    
+                    bullets = []; enemies = []; bossProjectiles = []; gameItems = [];
+                    currentGameState = GameState.PLAYING;
+                } else if (currentGameState === GameState.GAME_OVER || currentGameState === GameState.GAME_CLEAR) {
+                    location.reload();
+                }
+            }
+        });
+
+        window.addEventListener('keyup', e => {
+            keys[e.code] = false;
+        });
+
+        // Touch dragging control for mobiles
+        window.addEventListener('touchstart', e => {
+            initAudio();
+            if (e.touches.length > 0) {
+                touchStartPos = {
+                    x: e.touches[0].clientX,
+                    y: e.touches[0].clientY
+                };
+                dragTargetX = player.x;
+                dragTargetY = player.y;
+            }
+        });
+
+        window.addEventListener('touchmove', e => {
+            if (e.touches.length > 0 && touchStartPos) {
+                const diffX = e.touches[0].clientX - touchStartPos.x;
+                const diffY = e.touches[0].clientY - touchStartPos.y;
+
+                const sens = 1.4;
+                dragTargetX += diffX * sens;
+                dragTargetY += diffY * sens;
+
+                dragTargetX = Math.max(20, Math.min(viewWidth - player.width - 200, dragTargetX));
+                dragTargetY = Math.max(50, Math.min(viewHeight - player.height - 60, dragTargetY));
+
+                touchStartPos = {
+                    x: e.touches[0].clientX,
+                    y: e.touches[0].clientY
+                };
+            }
+        });
+
+        window.addEventListener('touchend', () => {
+            touchStartPos = null;
+        });
+
+        // Trigger Screen Display Panel Overlays
+        function showScreenOverlay(title, desc, icon, actionText, bgClass, isGameClear = false) {
+            document.getElementById('stateTitle').innerText = title;
+            document.getElementById('stateDesc').innerText = desc;
+            document.getElementById('stateIcon').innerText = icon;
+            document.getElementById('btnStateAction').innerText = actionText;
+
+            const btn = document.getElementById('btnStateAction');
+            btn.className = `border-2 border-white px-6 py-3 text-[10px] text-white pixel-font pointer-events-auto ${bgClass}`;
+
+            const scoreBox = document.getElementById('stateScoreBox');
+            if (currentGameState === GameState.GAME_OVER || isGameClear) {
+                document.getElementById('stateFinalScore').innerText = `${score.toLocaleString()}원`;
+                scoreBox.classList.remove('hidden');
+            } else {
+                scoreBox.classList.add('hidden');
+            }
+
+            document.getElementById('stateScreen').classList.remove('hidden');
+        }
+
+        function triggerBossWarning() {
+            currentGameState = GameState.BOSS_WARNING;
+            stateTimer = 140;
+            playSound('siren');
+            globalSpeedMultiplier = 3.5;
+
+            // Clear normal enemies
+            enemies.forEach(e => {
+                spawnExplosion(e.x + e.width/2, e.y + e.height/2, 12);
+                score += 100;
+            });
+            enemies = []; gameItems = []; 
+
+            showScreenOverlay(
+                "🚨 LIVE WARNING! 🚨",
+                "초특가 인기 상품 장벽이 다가오고 있습니다! 격파하고 주문 잭팟 터트리세요!",
+                "⚠️",
+                "스튜디오 돌격! [SPACE]",
+                "bg-orange-500 animate-pulse text-white"
+            );
+        }
+
+        function spawnBoss() {
+            currentGameState = GameState.BOSS;
+            document.getElementById('stateScreen').classList.add('hidden');
+            globalSpeedMultiplier = 1.0;
+
+            boss.maxHp = round * 3000; 
+            boss.hp = boss.maxHp;
+            boss.active = true;
+            boss.x = viewWidth;
+            boss.y = viewHeight / 2 - boss.height / 2;
+            boss.attackTimer = 0;
+            boss.hitTimer = 0;
+            boss.moveDir = 1;
+
+            if (round === 1) {
+                boss.icon = '🍚'; boss.name = '모락모락 웰빙 스마트 밥솥';
+            } else if (round === 2) {
+                boss.icon = '🛒'; boss.name = '폭주 홈쇼핑 카트 카리스마';
+            } else {
+                boss.icon = '📦'; boss.name = 'NS 특급 완판 보물상자';
+            }
+        }
+
+        function updateLivesUI() {
+            const container = document.getElementById('lifeContainer');
+            container.innerHTML = '';
+            for(let i = 0; i < maxPlayerHp; i++) {
+                if (i < playerHp) {
+                    container.innerHTML += '<i class="fas fa-bolt text-xs text-orange-500"></i>';
+                } else {
+                    container.innerHTML += '<i class="fas fa-bolt text-xs opacity-25"></i>';
+                }
+            }
+        }
+
+        // Action button click
+        document.getElementById('btnStateAction').addEventListener('click', () => {
+            initAudio();
+            if (currentGameState === GameState.BOSS_WARNING) {
+                spawnBoss();
+            } else if (currentGameState === GameState.ROUND_CLEAR) {
+                document.getElementById('stateScreen').classList.add('hidden');
+                round++;
+                playerHp = maxPlayerHp;
+                updateLivesUI();
+                document.getElementById('hudRound').innerText = round;
+
+                bullets = []; enemies = []; bossProjectiles = []; gameItems = [];
+                currentGameState = GameState.PLAYING;
+            } else if (currentGameState === GameState.GAME_OVER || currentGameState === GameState.GAME_CLEAR) {
+                location.reload();
+            }
+        });
+
+        // Main game start button click
+        document.getElementById('btnStart').addEventListener('click', () => {
+            initAudio();
+            currentGameState = GameState.PLAYING;
+            document.getElementById('startScreen').classList.add('hidden');
+            startBgm();
+        });
+
+        document.getElementById('btnMuteBgm').addEventListener('click', () => {
+            isBgmMuted = !isBgmMuted;
+            const icon = document.getElementById('btnMuteBgm').querySelector('i');
+            if (isBgmMuted) {
+                icon.className = "fas fa-volume-mute text-red-500 animate-pulse";
+            } else {
+                icon.className = "fas fa-music text-orange-600";
+                startBgm();
+            }
+        });
+
+        document.getElementById('btnMuteSfx').addEventListener('click', () => {
+            isSfxMuted = !isSfxMuted;
+            const icon = document.getElementById('btnMuteSfx').querySelector('i');
+            if (isSfxMuted) {
+                icon.className = "fas fa-volume-mute text-red-500";
+            } else {
+                icon.className = "fas fa-volume-up text-orange-600";
+            }
+        });
+
+        updateLivesUI();
+
+        // Check 2D bounding boxes overlap
+        function checkCollision(r1, r2) {
+            return (
+                r1.x < r2.x + r2.width &&
+                r1.x + r1.width > r2.x &&
+                r1.y < r2.y + r2.height &&
+                r1.y + r1.height > r2.y
+            );
+        }
+
+        // --- MAIN PHYSICAL UPDATES & RENDER LOOP ---
+        let lastTime = 0;
+        let enemySpawnTimer = 0;
+        let itemSpawnTimer = 5.0; 
+
+        function update(delta) {
+            if (currentGameState === GameState.GAME_OVER || currentGameState === GameState.GAME_CLEAR) return;
+
+            globalSpeedMultiplier = 1 + ((round - 1) * 0.4);
+
+            if (player.speedBuffTimer > 0) {
+                player.speedBuffTimer -= delta;
+                player.speed = 11; 
+            } else {
+                player.speed = 7; 
+            }
+
+            if (player.tripleShotTimer > 0) {
+                player.tripleShotTimer -= delta;
+            }
+
+            // PC Keyboard controls
+            let isMovingY = false;
+            let isMovingX = false;
+
+            if (currentGameState === GameState.PLAYING || currentGameState === GameState.BOSS || currentGameState === GameState.BOSS_WARNING) {
+                const moveDist = player.speed;
+
+                if (keys['ArrowUp'] || keys['KeyW']) {
+                    player.y -= moveDist;
+                    player.tilt = -0.15; 
+                    isMovingY = true;
+                }
+                if (keys['ArrowDown'] || keys['KeyS']) {
+                    player.y += moveDist;
+                    player.tilt = 0.15; 
+                    isMovingY = true;
+                }
+                if (keys['ArrowLeft'] || keys['KeyA']) {
+                    player.x -= moveDist;
+                    isMovingX = true;
+                }
+                if (keys['ArrowRight'] || keys['KeyD']) {
+                    player.x += moveDist;
+                    isMovingX = true;
+                }
+
+                if (keys['Space']) {
+                    shoot();
+                }
+
+                if (touchStartPos && dragTargetX !== null && dragTargetY !== null) {
+                    player.x += (dragTargetX - player.x) * 0.25;
+                    player.y += (dragTargetY - player.y) * 0.25;
+                    shoot();
+                }
+
+                player.x = Math.max(20, Math.min(viewWidth - player.width - 200, player.x));
+                player.y = Math.max(50, Math.min(viewHeight - player.height - 60, player.y));
+
+                if (!isMovingY) {
+                    player.tilt *= 0.82;
+                }
+
+                if (player.bulletCooldown > 0) player.bulletCooldown--;
+            }
+
+            // Move & Rotate Product Bullets
+            for(let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                b.x += b.speed;
+                b.y += b.vy; 
+                b.angle += b.rotSpeed; 
+
+                if (b.x > viewWidth || b.y < -40 || b.y > viewHeight + 40) {
+                    bullets.splice(i, 1);
+                }
+            }
+
+            // Standard Obstacle & Item Spawn Phase
+            if (currentGameState === GameState.PLAYING) {
+                if (score >= scoreToBoss[round]) {
+                    triggerBossWarning();
+                } else {
+                    enemySpawnTimer -= delta;
+                    if (enemySpawnTimer <= 0) {
+                        // 2가지 타입(CART 또는 BOX)을 50% 확률로 결정하여 소환
+                        const isCart = Math.random() > 0.5;
+                        enemies.push({
+                            x: viewWidth,
+                            y: Math.random() * (viewHeight - 140) + 70,
+                            width: 100,
+                            height: 100,
+                            speed: (2.5 + Math.random() * 3.5) * globalSpeedMultiplier,
+                            type: isCart ? 'CART' : 'BOX', // 타입 기록
+                            bounceOffset: Math.random() * Math.PI,
+                            shakeTimer: 0
+                        });
+                        enemySpawnTimer = (0.9 + Math.random() * 1.1) / (1 + (round - 1) * 0.25);
+                    }
+
+                    itemSpawnTimer -= delta;
+                    if (itemSpawnTimer <= 0) {
+                        const isTriple = Math.random() > 0.5;
+                        gameItems.push({
+                            x: viewWidth,
+                            y: Math.random() * (viewHeight - 180) + 90,
+                            width: 52,
+                            height: 52,
+                            speed: 2.8 * globalSpeedMultiplier,
+                            type: isTriple ? 'TRIPLE' : 'SPEED',
+                            icon: isTriple ? '✨' : '⚡', 
+                            label: isTriple ? '특가!' : '매진임박!',
+                            color: isTriple ? '#eab308' : '#ef4444' 
+                        });
+                        itemSpawnTimer = 10 + Math.random() * 7;
+                    }
+                }
+            }
+
+            // 라이브 아이템 물리 충돌 및 이동 연산
+            for (let i = gameItems.length - 1; i >= 0; i--) {
+                const item = gameItems[i];
+                item.x -= item.speed;
+
+                const itemRect = { x: item.x, y: item.y, width: item.width, height: item.height };
+                const playerRect = { x: player.x, y: player.y, width: player.width, height: player.height };
+
+                if (checkCollision(playerRect, itemRect)) {
+                    playSound('powerup');
+                    spawnExplosion(item.x + item.width / 2, item.y + item.height / 2, 10);
+                    
+                    if (item.type === 'SPEED') {
+                        player.speedBuffTimer = 7.0; 
+                        spawnFloatingScore(player.x, player.y - 12, "매진임박! SPEED UP!", '#ef4444');
+                    } else if (item.type === 'TRIPLE') {
+                        player.tripleShotTimer = 7.0; 
+                        spawnFloatingScore(player.x, player.y - 12, "특가! TRIPLE SHOT!", '#eab308');
+                    }
+
+                    gameItems.splice(i, 1);
+                    continue;
+                }
+
+                if (item.x + item.width < 0) {
+                    gameItems.splice(i, 1);
+                }
+            }
+
+            // Normal Obstacles behavior and damage
+            for(let i = enemies.length - 1; i >= 0; i--) {
+                const e = enemies[i];
+                e.x -= e.speed;
+
+                // 택배 상자(BOX) 타입일 때 고유의 위아래 출렁임 연산 적용
+                if (e.type === 'BOX') {
+                    e.bounceOffset += 0.08;
+                    e.y += Math.sin(e.bounceOffset) * 1.5;
+                }
+
+                const enemyRect = { x: e.x, y: e.y, width: e.width, height: e.height };
+                const playerRect = { x: player.x, y: player.y, width: player.width, height: player.height };
+
+                if (checkCollision(playerRect, enemyRect)) {
+                    playerHp--;
+                    playSound('hit');
+                    triggerCameraShake(15);
+                    spawnExplosion(e.x + e.width/2, e.y + e.height/2, 15);
+                    
+                    enemies.splice(i, 1);
+                    updateLivesUI();
+
+                    if (playerHp <= 0) {
+                        currentGameState = GameState.GAME_OVER;
+                        playSound('explode');
+                        spawnExplosion(player.x + player.width/2, player.y + player.height/2, 30);
+                        
+                        showScreenOverlay(
+                            "📺 방송 긴급 종료 📺 \n (GAME OVER)",
+                            "배송 요원 드론의 동력 보충이 시급합니다.",
+                            "💥",
+                            "다시 방송 켜기",
+                            "bg-orange-500 text-white"
+                        );
+                    }
+                    continue;
+                }
+
+                let isHit = false;
+                for (let j = bullets.length - 1; j >= 0; j--) {
+                    const b = bullets[j];
+                    const bulletRect = { x: b.x, y: b.y, width: b.width, height: b.height };
+
+                    if (checkCollision(bulletRect, enemyRect)) {
+                        score += 200;
+                        document.getElementById('hudScore').innerText = `${score.toLocaleString()}원`;
+
+                        playSound('hit');
+                        spawnExplosion(e.x + e.width/2, e.y + e.height/2, 12);
+                        spawnFloatingScore(e.x, e.y, "+200원", '#10b981'); 
+
+                        enemies.splice(i, 1);
+                        bullets.splice(j, 1);
+                        isHit = true;
+                        break;
+                    }
+                }
+
+                if (isHit) continue;
+
+                if (e.x + e.width < 0) {
+                    enemies.splice(i, 1);
+                }
+            }
+
+            // Boss In-game actions loop
+            if (currentGameState === GameState.BOSS && boss.active) {
+                if (boss.x > viewWidth - 170) {
+                    boss.x -= 4;
+                }
+
+                if (boss.hitTimer > 0) boss.hitTimer--;
+
+                boss.bounceTimer += 0.05;
+                if (round === 1) {
+                    boss.y += boss.speedY * boss.moveDir * globalSpeedMultiplier;
+                    if (boss.y < 60 || boss.y > viewHeight - boss.height - 60) {
+                        boss.moveDir *= -1;
+                    }
+                } 
+                else if (round === 2) {
+                    boss.y += boss.speedY * 1.5 * boss.moveDir * globalSpeedMultiplier;
+                    if (boss.y < 50 || boss.y > viewHeight - boss.height - 50) {
+                        boss.moveDir *= -1;
+                    }
+                } 
+                else {
+                    boss.y = viewHeight / 2 - boss.height / 2 + Math.sin(boss.bounceTimer) * 100;
+                    boss.x = (viewWidth - 200) + Math.cos(boss.bounceTimer * 0.5) * 40;
+                }
+
+                boss.attackTimer -= delta;
+                if (boss.attackTimer <= 0) {
+                    let projectileIcon = round === 1 ? '🔥' : (round === 2 ? '⚡' : '⭐️');
+                    let pSize = round === 3 ? 55 : 42;
+
+                    bossProjectiles.push({
+                        x: boss.x - 20,
+                        y: boss.y + boss.height / 2 - pSize / 2,
+                        width: pSize,
+                        height: pSize,
+                        speed: (4.5 + round * 1.5) * globalSpeedMultiplier,
+                        icon: projectileIcon,
+                        angle: 0
+                    });
+
+                    boss.attackTimer = Math.max(0.4, 1.8 - (round * 0.4));
+                }
+
+                const bossRect = { x: boss.x, y: boss.y, width: boss.width, height: boss.height };
+                for (let j = bullets.length - 1; j >= 0; j--) {
+                    const b = bullets[j];
+                    const bulletRect = { x: b.x, y: b.y, width: b.width, height: b.height };
+
+                    if (checkCollision(bulletRect, bossRect)) {
+                        boss.hp -= 200;
+                        score += 50;
+                        document.getElementById('hudScore').innerText = `${score.toLocaleString()}원`;
+
+                        playSound('hit');
+                        triggerCameraShake(6);
+                        spawnExplosion(b.x, b.y, 6);
+                        
+                        boss.hitTimer = 6;
+                        bullets.splice(j, 1);
+
+                        if (boss.hp <= 0) {
+                            boss.active = false;
+                            playSound('victory');
+                            spawnExplosion(boss.x + boss.width/2, boss.y + boss.height/2, 40);
+
+                            if (round >= 3) {
+                                currentGameState = GameState.GAME_CLEAR;
+                                showScreenOverlay(
+                                    "🏆 전설의 완판 신화 등극! 🏆",
+                                    "최고의 실적으로 생방송 스튜디오 무대 장애물을 평정하고 우주 최강 쇼핑 마스터가 되었습니다!",
+                                    "👑",
+                                    "완판 명예의 전당 등극",
+                                    "bg-gradient-to-r from-yellow-500 to-orange-500 text-white",
+                                    true
+                                );
+                            } else {
+                                currentGameState = GameState.ROUND_CLEAR;
+                                showScreenOverlay(
+                                    `🎉 ROUND ${round} 완판 매진 달성!`,
+                                    "훌륭한 배송력으로 생방송 위기를 돌파했습니다! 다음 현장으로 즉시 이동합니다.",
+                                    "🚀",
+                                    "다음 방송 진행! [SPACE]",
+                                    "bg-emerald-500 text-white"
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+
+            for(let i = bossProjectiles.length - 1; i >= 0; i--) {
+                const p = bossProjectiles[i];
+                p.x -= p.speed;
+                p.angle -= 0.08; 
+
+                const projRect = { x: p.x, y: p.y, width: p.width, height: p.height };
+                const playerRect = { x: player.x, y: player.y, width: player.width, height: player.height };
+
+                if (checkCollision(playerRect, projRect)) {
+                    playerHp--;
+                    playSound('hit');
+                    triggerCameraShake(16);
+                    spawnExplosion(p.x, p.y + p.height/2, 12);
+
+                    bossProjectiles.splice(i, 1);
+                    updateLivesUI();
+
+                    if (playerHp <= 0) {
+                        currentGameState = GameState.GAME_OVER;
+                        playSound('explode');
+                        spawnExplosion(player.x + player.width/2, player.y + player.height/2, 30);
+                        
+                        showScreenOverlay(
+                            "📺 방송 긴급 종료 (GAME OVER) 📺",
+                            "매진을 이끌었으나 드론 기체가 파손되었습니다.",
+                            "💥",
+                            "다시 방송 켜기",
+                            "bg-orange-500 text-white"
+                        );
+                    }
+                    continue;
+                }
+
+                if (p.x + p.width < 0) {
+                    bossProjectiles.splice(i, 1);
+                }
+            }
+
+            for(let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= p.decay;
+                p.alpha = p.life;
+
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            for(let i = floatingScores.length - 1; i >= 0; i--) {
+                const f = floatingScores[i];
+                f.y += f.vy;
+                f.alpha -= 0.02;
+
+                if (f.alpha <= 0) {
+                    floatingScores.splice(i, 1);
+                }
+            }
+        }
+
+        // --- RENDER SCREEN CANVAS CALLS ---
+        function draw() {
+            ctx.save();
+            
+            // Screen Shake displacement
+            if (cameraShakeIntensity > 0) {
+                const shakeX = (Math.random() - 0.5) * cameraShakeIntensity;
+                const shakeY = (Math.random() - 0.5) * cameraShakeIntensity;
+                ctx.translate(shakeX, shakeY);
+                cameraShakeIntensity *= 0.88; 
+            }
+
+            drawBackground();
+
+            // 버프 획득 상태 시 드론 주변 특수 오우라 링 연출 추가
+            // 버프 획득 상태 시 드론 주변 보호막 연출
+if (playerHp > 0 && (player.speedBuffTimer > 0 || player.tripleShotTimer > 0)) {
+    ctx.save();
+
+    const centerX = player.x + player.width / 2;
+    const centerY = player.y + player.height / 2;
+    const shieldRadius = 88;
+    const shieldColor = player.tripleShotTimer > 0 ? '#eab308' : '#38bdf8';
+    const pulse = Math.sin(Date.now() * 0.008) * 4;
+
+    ctx.translate(centerX, centerY);
+
+    // 보호막 안쪽 반투명 면
+    const gradient = ctx.createRadialGradient(0, 0, 20, 0, 0, shieldRadius + pulse);
+    gradient.addColorStop(0, 'rgba(255, 255, 255, 0.05)');
+    gradient.addColorStop(0.55, player.tripleShotTimer > 0 
+        ? 'rgba(234, 179, 8, 0.12)' 
+        : 'rgba(56, 189, 248, 0.12)'
+    );
+    gradient.addColorStop(1, player.tripleShotTimer > 0 
+        ? 'rgba(234, 179, 8, 0.28)' 
+        : 'rgba(56, 189, 248, 0.28)'
+    );
+
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.arc(0, 0, shieldRadius + pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 보호막 바깥쪽 두꺼운 원
+    ctx.strokeStyle = shieldColor;
+    ctx.lineWidth = 4;
+    ctx.shadowColor = shieldColor;
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.arc(0, 0, shieldRadius + pulse, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 회전하는 보호막 라인
+    ctx.rotate(Date.now() * 0.003);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([18, 12]);
+    ctx.beginPath();
+    ctx.arc(0, 0, shieldRadius - 8, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 반짝이는 작은 보호막 포인트
+    ctx.setLineDash([]);
+    for (let i = 0; i < 6; i++) {
+        const angle = (Math.PI * 2 / 6) * i + Date.now() * 0.004;
+        const dotX = Math.cos(angle) * (shieldRadius + 2);
+        const dotY = Math.sin(angle) * (shieldRadius + 2);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(dotX, dotY, 3, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.restore();
+}
+
+            // Render Player
+            if (playerHp > 0) {
+                drawPlayer();
+                
+                ctx.save();
+                ctx.textAlign = 'center';
+                // [MODIFIED] 플레이어 아래 버프 텍스트 위치 조정
+                if (player.speedBuffTimer > 0) {
+                    ctx.fillStyle = '#ef4444';
+                    ctx.font = 'bold 8px "Press Start 2P"';
+                    ctx.fillText(`⚡ ${player.speedBuffTimer.toFixed(1)}s`, player.x + player.width / 2, player.y + player.height + 20);
+                }
+                if (player.tripleShotTimer > 0) {
+                    ctx.fillStyle = '#eab308';
+                    ctx.font = 'bold 8px "Press Start 2P"';
+                    const offset = player.speedBuffTimer > 0 ? 35 : 20;
+                    ctx.fillText(`✨ ${player.tripleShotTimer.toFixed(1)}s`, player.x + player.width / 2, player.y + player.height + offset);
+                }
+                ctx.restore();
+            }
+
+            // Render Custom spin-rotation product bullets
+            // Render Custom spin-rotation product bullets
+bullets.forEach(b => {
+    ctx.save();
+    ctx.translate(b.x + b.width / 2, b.y + b.height / 2);
+    ctx.rotate(b.angle);
+
+    // 음식 이모지 그리기
+    ctx.font = '44px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(b.emoji, 0, 2);
+
+    ctx.restore();
+});
+            // 스폰된 라이브 쇼핑 찬스 아이템 렌더링
+            gameItems.forEach(item => {
+                ctx.save();
+                
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.98)';
+                ctx.fillRect(item.x, item.y, item.width, item.height);
+                ctx.strokeStyle = item.color;
+                ctx.lineWidth = 3.5;
+                ctx.strokeRect(item.x, item.y, item.width, item.height);
+
+                ctx.fillStyle = item.color;
+                ctx.fillRect(item.x + 4, item.y + 4, 3, 3);
+                ctx.fillRect(item.x + item.width - 7, item.y + 4, 3, 3);
+                ctx.fillRect(item.x + 4, item.y + item.height - 7, 3, 3);
+                ctx.fillRect(item.x + item.width - 7, item.y + item.height - 7, 3, 3);
+
+                ctx.font = '22px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(item.icon, item.x + item.width / 2, item.y + item.height / 2 - 5);
+
+                ctx.fillStyle = '#1e293b';
+                ctx.font = 'bold 8.5px "Noto Sans KR"';
+                ctx.textAlign = 'center';
+                ctx.fillText(item.label, item.x + item.width / 2, item.y + item.height - 10);
+
+                ctx.restore();
+            });
+
+            // 장애물 전용 이미지 그리프 렌더링 (2종류 이미지 분기 처리)
+            enemies.forEach(e => {
+                ctx.save();
+                
+                // 타입에 맞게 불러올 이미지 객체 선택
+                let currentImg = (e.type === 'CART') ? cartImg : boxImg;
+
+                if (currentImg.complete && currentImg.naturalWidth !== 0) {
+                    // 이미지가 준비되었다면 파일 이미지 그리기
+                    ctx.drawImage(currentImg, e.x, e.y, e.width, e.height);
+                } else {
+                    // 이미지 로드가 아직 안 되었을 때의 백업용 사각형 박스 연출
+                    ctx.fillStyle = (e.type === 'CART') ? 'rgba(255, 107, 0, 0.6)' : 'rgba(5, 150, 105, 0.6)';
+                    ctx.fillRect(e.x, e.y, e.width, e.height);
+                    ctx.strokeStyle = (e.type === 'CART') ? '#ff6b00' : '#059669';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(e.x, e.y, e.width, e.height);
+                }
+
+                ctx.restore();
+            });
+
+            // Render Boss Assembly
+            if (currentGameState === GameState.BOSS && boss.active) {
+                ctx.save();
+                
+                const barWidth = 120;
+                const barHeight = 8;
+                const barX = boss.x + (boss.width - barWidth) / 2;
+                const barY = boss.y - 18; 
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+                ctx.fillRect(barX - 4, barY - 4, barWidth + 8, barHeight + 8);
+                ctx.strokeStyle = '#ff6b00';
+                ctx.lineWidth = 2.5;
+                ctx.strokeRect(barX - 4, barY - 4, barWidth + 8, barHeight + 8);
+
+                ctx.fillStyle = '#fee2e2';
+                ctx.fillRect(barX, barY, barWidth, barHeight);
+
+                const hpPercent = boss.hp / boss.maxHp;
+                const hpWidth = barWidth * hpPercent;
+                ctx.fillStyle = '#ef4444'; 
+                ctx.fillRect(barX, barY, hpWidth, barHeight);
+
+                ctx.fillStyle = '#1e293b';
+                ctx.font = 'bold 9.5px "Noto Sans KR"';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText(`⚠️ ${boss.name} [${Math.ceil(hpPercent * 100)}%]`, boss.x + boss.width / 2, barY - 5);
+
+                if (boss.hitTimer > 0) {
+                    ctx.shadowColor = '#ef4444';
+                    ctx.shadowBlur = 30;
+                } else {
+                    ctx.shadowColor = '#ff6b00';
+                    ctx.shadowBlur = 15;
+                }
+
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(boss.x, boss.y, boss.width, boss.height);
+                ctx.strokeStyle = boss.hitTimer > 0 ? '#ef4444' : '#ff6b00';
+                ctx.lineWidth = 5;
+                ctx.strokeRect(boss.x, boss.y, boss.width, boss.height);
+
+                ctx.font = '95px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(boss.icon, boss.x + boss.width / 2, boss.y + boss.height / 2);
+
+                ctx.fillStyle = '#ef4444';
+                if (boss.icon === '🍚') {
+                    ctx.fillRect(boss.x + 30, boss.y + 35, 14, 8);
+                    ctx.fillRect(boss.x + 96, boss.y + 35, 14, 8);
+                    ctx.fillRect(boss.x + 40, boss.y + 70, 60, 6);
+                }
+
+                ctx.restore();
+            }
+
+            // Boss weapon projectiles
+            bossProjectiles.forEach(p => {
+                ctx.save();
+                ctx.translate(p.x + p.width/2, p.y + p.height/2);
+                ctx.rotate(p.angle);
+                
+                ctx.strokeStyle = '#ff6b00';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(-p.width/2, -p.height/2, p.width, p.height);
+
+                ctx.font = `${p.width - 10}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(p.icon, 0, 0);
+
+                ctx.restore();
+            });
+
+            // Render 2D Confetti Sparks Particle System
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(Math.floor(p.x), Math.floor(p.y), Math.floor(p.size), Math.floor(p.size));
+                ctx.restore();
+            });
+
+            // Render floating 2D game score text notifications
+            floatingScores.forEach(f => {
+                ctx.save();
+                ctx.globalAlpha = f.alpha;
+                ctx.fillStyle = f.color;
+                ctx.font = 'bold 8px "Press Start 2P"';
+                ctx.fillText(f.text, f.x, f.y);
+                ctx.restore();
+            });
+
+            ctx.restore();
+        }
+
+        // --- CORE TICK ENGINE RUN LOOP ---
+        function tick(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const elapsedSeconds = (timestamp - lastTime) / 1000;
+            lastTime = timestamp;
+
+            const delta = Math.min(elapsedSeconds, 0.1);
+
+            update(delta);
+            draw();
+
+            requestAnimationFrame(tick);
+        }
+
+        requestAnimationFrame(tick);
+    </script>
+</body>
+</html>
